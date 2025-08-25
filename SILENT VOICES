@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SignSpeak Demo</title>
+  <style>
+    body { font-family: sans-serif; background:#111; color:white; text-align:center; }
+    video, canvas { width: 480px; height: 360px; border-radius: 10px; margin:10px; }
+    button { padding: 10px 20px; font-size: 16px; margin:10px; }
+    #prediction { font-size: 20px; margin-top: 15px; }
+  </style>
+</head>
+<body>
+  <h1>🖐️ SignSpeak Demo</h1>
+  <button id="startBtn">Start Camera</button>
+  <br>
+  <video id="video" autoplay playsinline></video>
+  <canvas id="overlay"></canvas>
+  <div id="prediction">Prediction: —</div>
+
+  <!-- MediaPipe -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+  <script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('overlay');
+    const ctx = canvas.getContext('2d');
+    const predictionEl = document.getElementById('prediction');
+    let camera;
+
+    // Setup MediaPipe Hands
+    const hands = new Hands({
+      locateFile: file => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+    });
+    hands.setOptions({
+      maxNumHands: 1,
+      minDetectionConfidence: 0.7,
+      minTrackingConfidence: 0.7
+    });
+
+    hands.onResults(results => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
+
+      if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        for (const landmarks of results.multiHandLandmarks) {
+          drawConnectors(ctx, landmarks, HAND_CONNECTIONS, {color:'#0f0', lineWidth:2});
+          drawLandmarks(ctx, landmarks, {color:'#0f0', lineWidth:1});
+        }
+        predictionEl.innerText = "Prediction: Hand detected ✋";
+      } else {
+        predictionEl.innerText = "Prediction: —";
+      }
+    });
+
+    document.getElementById("startBtn").onclick = async () => {
+      camera = new Camera(video, {
+        onFrame: async () => { await hands.send({image: video}); },
+        width: 480,
+        height: 360
+      });
+      await camera.start();
+    };
+  </script>
+</body>
+</html>
